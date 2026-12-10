@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Loan Eligibility &amp; Subsidy Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">Home Loan Assistant</div>
+        <div class="brand-sub">Tier-2 India Eligibility &amp; Subsidy Engine</div>
+      </div>
+
+      <div class="sidebar-section">
+        <label class="sidebar-label">User Role</label>
+        <div class="role-toggle">
+          <label class="radio-item">
+            <input type="radio" name="userRole" value="Prospective Home Loan Applicant" checked />
+            <span>Prospective Home Loan Applicant</span>
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="userRole" value="Retail Branch Sales Executive" />
+            <span>Retail Branch Sales Executive</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <label class="sidebar-label">Navigation</label>
+        <nav class="nav-list" id="navList">
+          <button class="nav-btn active" data-page="applicant">Applicant Details</button>
+          <button class="nav-btn" data-page="dashboard">Home Dashboard</button>
+          <button class="nav-btn" data-page="calculator">Loan Eligibility Calculator</button>
+          <button class="nav-btn" data-page="comparison">Lender Comparison</button>
+          <button class="nav-btn" data-page="subsidy">Subsidy Finder</button>
+          <button class="nav-btn" data-page="coapplicant">Co-Applicant Analysis</button>
+          <button class="nav-btn" data-page="reports">Downloadable Reports</button>
+          <button class="nav-btn" data-page="rules">Policy &amp; Rules Manager</button>
+        </nav>
+      </div>
+
+      <div class="sidebar-section">
+        <button id="resetBtn" class="btn btn-secondary btn-full">Start New Assessment</button>
+      </div>
+
+      <div class="sidebar-status" id="sidebarStatus">
+        <strong>Status:</strong> Awaiting applicant intake
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- PAGE: APPLICANT DETAILS -->
+      <section class="page active" id="page-applicant">
+        <div class="banner">
+          <h1>Applicant Details &amp; Document Extraction</h1>
+          <p>Upload a payslip PDF, paste payslip text, or enter applicant details directly. Extracted fields require your confirmation.</p>
+        </div>
+
+        <div class="card">
+          <h2>1. Payslip PDF Upload or Text Extraction (Optional)</h2>
+          <p class="muted">Uploaded PDFs are processed strictly in memory and are never stored on disk.</p>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="payslipPdf">Upload Payslip PDF</label>
+              <input type="file" id="payslipPdf" accept=".pdf" class="input-control" />
+              <button type="button" id="extractPdfBtn" class="btn btn-outline mt-sm">Extract from Uploaded PDF</button>
+            </div>
+            <div>
+              <label class="field-label" for="payslipText">Or Paste Payslip / Income Summary Text</label>
+              <textarea id="payslipText" rows="5" class="input-control" placeholder="Paste payslip text (e.g., Employee Name, Net Salary Payable, Existing EMI, Requested Home Loan Amount, City, PIN Code)..."></textarea>
+              <button type="button" id="extractTextBtn" class="btn btn-outline mt-sm">Extract Fields from Pasted Text</button>
+            </div>
+          </div>
+
+          <div id="payslipReviewBox" class="review-box hidden">
+            <h3>Extracted Payslip Review (Confirmation Required)</h3>
+            <div id="payslipAlerts"></div>
+            <div class="grid-3 mt-sm">
+              <div>
+                <label class="field-label" for="confirmNetSalary">Confirm Monthly Net Salary (INR)</label>
+                <input type="number" id="confirmNetSalary" class="input-control" min="0" step="1000" />
+              </div>
+              <div>
+                <label class="field-label" for="confirmExistingEmi">Confirm Existing EMIs (INR)</label>
+                <input type="number" id="confirmExistingEmi" class="input-control" min="0" step="500" />
+              </div>
+              <div>
+                <label class="field-label" for="confirmRequestedLoan">Confirm Requested Loan (INR)</label>
+                <input type="number" id="confirmRequestedLoan" class="input-control" min="0" step="50000" />
+              </div>
+            </div>
+            <div class="grid-2 mt-sm">
+              <div>
+                <label class="field-label" for="confirmCity">Confirm Target City (if detected)</label>
+                <input type="text" id="confirmCity" class="input-control" />
+              </div>
+              <div>
+                <label class="field-label" for="confirmPin">Confirm Property PIN Code (if detected)</label>
+                <input type="text" id="confirmPin" class="input-control" maxlength="6" />
+              </div>
+            </div>
+            <button type="button" id="applyExtractedBtn" class="btn btn-primary mt-sm">Apply Confirmed Values to Applicant Form</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Applicant Profile Form</h2>
+          <div id="formErrors" class="alert alert-error hidden"></div>
+          <form id="applicantForm">
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="fullName">Applicant Full Name *</label>
+                <input type="text" id="fullName" class="input-control" required placeholder="e.g., Sneha Kulkarni" />
+
+                <label class="field-label mt-sm" for="monthlyIncome">Monthly Net Income (INR) *</label>
+                <input type="number" id="monthlyIncome" class="input-control" min="0" step="1000" required placeholder="e.g., 65000" />
+
+                <label class="field-label mt-sm" for="existingEmi">Existing Monthly Loan EMI Obligations (INR) *</label>
+                <input type="number" id="existingEmi" class="input-control" min="0" step="500" value="0" required />
+
+                <label class="field-label mt-sm" for="requestedLoan">Requested Home Loan Amount (INR) *</label>
+                <input type="number" id="requestedLoan" class="input-control" min="0" step="50000" required placeholder="e.g., 2800000" />
+
+                <label class="field-label mt-sm" for="employmentType">Employment Type *</label>
+                <select id="employmentType" class="input-control">
+                  <option value="Salaried">Salaried</option>
+                  <option value="Self-employed">Self-employed</option>
+                </select>
+
+                <label class="field-label mt-sm" for="preferredTenure">Preferred Loan Tenure (Years): <strong id="tenureLabel">20</strong></label>
+                <input type="range" id="preferredTenure" min="1" max="35" value="20" class="range-control" />
+              </div>
+
+              <div>
+                <label class="field-label" for="citySelect">Target Property City (Tier-2 India) *</label>
+                <select id="citySelect" class="input-control">
+                  <option value="__other__">Other (Enter manually below)</option>
+                  {% for city in cities %}
+                  <option value="{{ city }}">{{ city }}</option>
+                  {% endfor %}
+                </select>
+
+                <label class="field-label mt-sm" for="customCity">If 'Other', Enter Target City Name</label>
+                <input type="text" id="customCity" class="input-control" placeholder="e.g., Nashik" />
+
+                <label class="field-label mt-sm" for="pinCode">Property PIN Code (6 digits) *</label>
+                <input type="text" id="pinCode" class="input-control" maxlength="6" required placeholder="e.g., 422005" />
+
+                <label class="field-label mt-sm" for="stateInput">Target State (auto-detected from PIN/city, editable)</label>
+                <input type="text" id="stateInput" class="input-control" placeholder="Auto-detected on PIN entry" />
+
+                <label class="field-label mt-sm" for="applicantCategory">Applicant Category (for Subsidy Matching)</label>
+                <select id="applicantCategory" class="input-control">
+                  <option value="General">General</option>
+                  <option value="EWS">EWS</option>
+                  <option value="LIG">LIG</option>
+                  <option value="MIG-I">MIG-I</option>
+                  <option value="MIG-II">MIG-II</option>
+                  <option value="Woman Applicant">Woman Applicant</option>
+                  <option value="SC/ST">SC/ST</option>
+                  <option value="OBC">OBC</option>
+                </select>
+
+                <div class="checkbox-row mt-sm">
+                  <label><input type="checkbox" id="isFirstTimeBuyer" checked /> First-Time Home Buyer</label>
+                  <label><input type="checkbox" id="isWomanApplicant" /> Woman Applicant / Co-Owner</label>
+                </div>
+              </div>
+            </div>
+
+            <h3 class="mt-md">Optional Co-Applicant &amp; Property Details</h3>
+            <div class="grid-4">
+              <div>
+                <label class="field-label" for="coIncome">Co-Applicant Income (INR)</label>
+                <input type="number" id="coIncome" class="input-control" min="0" step="1000" value="0" />
+              </div>
+              <div>
+                <label class="field-label" for="coEmi">Co-Applicant EMIs (INR)</label>
+                <input type="number" id="coEmi" class="input-control" min="0" step="500" value="0" />
+              </div>
+              <div>
+                <label class="field-label" for="propertyValue">Est. Property Value (INR)</label>
+                <input type="number" id="propertyValue" class="input-control" min="0" step="100000" value="0" />
+              </div>
+              <div>
+                <label class="field-label" for="carpetArea">Carpet Area (sq. m.)</label>
+                <input type="number" id="carpetArea" class="input-control" min="0" step="5" value="0" />
+              </div>
+            </div>
+
+            <div class="mt-sm">
+              <label><input type="checkbox" id="includeCoapplicant" /> Include Co-Applicant income &amp; EMIs in lender evaluation (where permitted by lender)</label>
+            </div>
+
+            <button type="submit" id="runAssessmentBtn" class="btn btn-primary btn-full mt-md">
+              Validate &amp; Run Eligibility Assessment
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PAGE: HOME DASHBOARD -->
+      <section class="page" id="page-dashboard">
+        <div class="banner">
+          <h1>Home Loan Eligibility &amp; Subsidy Scorecard</h1>
+          <p id="dashboardSubtitle">Live eligibility assessment across configured lenders and state housing schemes.</p>
+        </div>
+        <div id="dashboardContent"></div>
+      </section>
+
+      <!-- PAGE: CALCULATOR -->
+      <section class="page" id="page-calculator">
+        <div class="banner">
+          <h1>Loan Eligibility &amp; FOIR Calculator</h1>
+          <p>Inspect reducing-balance EMI math, FOIR limits, monthly EMI breakdown, and tenure sensitivity.</p>
+        </div>
+        <div id="calculatorContent"></div>
+      </section>
+
+      <!-- PAGE: LENDER COMPARISON -->
+      <section class="page" id="page-comparison">
+        <div class="banner">
+          <h1>Lender Comparison &amp; Policy Fitment</h1>
+          <p>Compare maximum eligible loan amounts, interest rates, FOIR compliance, and lender-specific conditions.</p>
+        </div>
+        <div id="comparisonContent"></div>
+      </section>
+
+      <!-- PAGE: SUBSIDY FINDER -->
+      <section class="page" id="page-subsidy">
+        <div class="banner">
+          <h1>State &amp; Central Housing Subsidy Finder</h1>
+          <p>Check Tier-2 city, PIN code, household income, and buyer category against configured housing subsidy rules.</p>
+        </div>
+        <div id="subsidyContent"></div>
+      </section>
+
+      <!-- PAGE: CO-APPLICANT ANALYSIS -->
+      <section class="page" id="page-coapplicant">
+        <div class="banner">
+          <h1>Co-Applicant Eligibility Analysis</h1>
+          <p>Evaluate how adding an earning co-applicant impacts FOIR and borrowing capacity across lenders that permit combined income.</p>
+        </div>
+        <div id="coapplicantContent"></div>
+      </section>
+
+      <!-- PAGE: DOWNLOADABLE REPORTS -->
+      <section class="page" id="page-reports">
+        <div class="banner">
+          <h1>Downloadable Eligibility &amp; Readiness Report</h1>
+          <p>Generate a branded PDF readiness certificate with applicant scorecard, FOIR math, lender comparison, and subsidy notes.</p>
+        </div>
+        <div id="reportsContent"></div>
+      </section>
+
+      <!-- PAGE: POLICY & RULES MANAGER -->
+      <section class="page" id="page-rules">
+        <div class="banner">
+          <h1>Policy &amp; Rules Manager</h1>
+          <p>Edit live lender underwriting rules and state housing subsidy rules stored in JSON without changing code.</p>
+        </div>
+        <div id="rulesContent"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>
